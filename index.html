@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panic Escalation Prediction System - Telangana</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@300;400;500;600;700&family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-primary: #02040a; /* Deeper black for premium feel */
+            --bg-secondary: #0a1220;
+            --bg-card: rgba(10, 18, 32, 0.7);
+            --fg-primary: #f1f5f9;
+            --fg-secondary: #94a3b8;
+            --fg-muted: #64748b;
+            --accent-primary: #f59e0b; /* Amber */
+            --accent-danger: #ef4444;
+            --accent-warning: #f97316;
+            --accent-success: #10b981;
+            --accent-info: #06b6d4;
+            --border-color: rgba(245, 158, 11, 0.15); /* Amber tint border */
+            --glow-amber: rgba(245, 158, 11, 0.5);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Space Grotesk', sans-serif;
+            background: var(--bg-primary);
+            color: var(--fg-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .font-display { font-family: 'Rajdhani', sans-serif; }
+
+        /* Noise Texture Overlay */
+        .noise-overlay {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 1000;
+            opacity: 0.03;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+        }
+
+        /* Dynamic Grid Background */
+        .bg-grid {
+            position: fixed;
+            inset: 0;
+            background-image: 
+                linear-gradient(rgba(245, 158, 11, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(245, 158, 11, 0.03) 1px, transparent 1px);
+            background-size: 60px 60px;
+            mask-image: radial-gradient(ellipse 80% 60% at 50% 50%, black, transparent);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* Atmospheric Glows */
+        .glow-orb {
+            position: fixed;
+            border-radius: 50%;
+            filter: blur(80px);
+            pointer-events: none;
+            z-index: 0;
+            opacity: 0.4;
+        }
+        .orb-1 { top: -10%; left: 10%; width: 500px; height: 500px; background: rgba(245, 158, 11, 0.15); }
+        .orb-2 { bottom: 10%; right: -5%; width: 600px; height: 600px; background: rgba(6, 182, 212, 0.1); }
+        .orb-3 { top: 40%; left: 40%; width: 400px; height: 400px; background: rgba(239, 68, 68, 0.05); animation: pulse-orb 10s infinite alternate; }
+
+        @keyframes pulse-orb {
+            0% { transform: scale(1); opacity: 0.3; }
+            100% { transform: scale(1.2); opacity: 0.5; }
+        }
+
+        /* Premium Glass Card */
+        .glass-card {
+            background: linear-gradient(135deg, var(--bg-card), rgba(5, 10, 20, 0.9));
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .glass-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(245, 158, 11, 0.5), transparent);
+            opacity: 0;
+            transition: opacity 0.4s;
+        }
+
+        .glass-card:hover {
+            border-color: rgba(245, 158, 11, 0.4);
+            transform: translateY(-4px);
+            box-shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.5), 0 0 20px rgba(245, 158, 11, 0.1);
+        }
+        .glass-card:hover::before { opacity: 1; }
+
+        /* Advanced Panic Meter */
+        .meter-container {
+            position: relative;
+            width: 260px;
+            height: 260px;
+        }
+        
+        .meter-svg {
+            transform: rotate(-90deg);
+            filter: drop-shadow(0 0 20px var(--glow-amber));
+        }
+
+        .meter-track {
+            fill: none;
+            stroke: rgba(100, 116, 139, 0.1);
+            stroke-width: 18;
+        }
+
+        .meter-fill {
+            fill: none;
+            stroke: url(#premiumGradient);
+            stroke-width: 18;
+            stroke-linecap: round;
+            stroke-dasharray: 0 1000;
+            transition: stroke-dasharray 1.5s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        /* Map Styling */
+        .map-wrapper {
+            position: relative;
+            background: radial-gradient(circle at center, rgba(10, 22, 40, 0.8), transparent);
+            border-radius: 16px;
+        }
+
+        .district {
+            fill: rgba(6, 182, 212, 0.1);
+            stroke: rgba(6, 182, 212, 0.3);
+            stroke-width: 1.5;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            vector-effect: non-scaling-stroke;
+        }
+
+        .district:hover {
+            fill: rgba(6, 182, 212, 0.4);
+            stroke: var(--accent-info);
+            filter: drop-shadow(0 0 8px rgba(6, 182, 212, 0.6));
+        }
+
+        .district.danger {
+            fill: rgba(239, 68, 68, 0.2);
+            stroke: var(--accent-danger);
+            animation: district-danger 2s infinite;
+        }
+        
+        @keyframes district-danger {
+            0%, 100% { fill: rgba(239, 68, 68, 0.2); }
+            50% { fill: rgba(239, 68, 68, 0.5); }
+        }
+
+        /* Custom Tooltip */
+        .map-tooltip {
+            position: absolute;
+            background: rgba(5, 10, 20, 0.95);
+            border: 1px solid var(--accent-info);
+            border-radius: 8px;
+            padding: 12px 16px;
+            pointer-events: none;
+            opacity: 0;
+            transform: translateY(10px);
+            transition: all 0.2s ease;
+            z-index: 50;
+            min-width: 180px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+
+        .map-tooltip.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Event Log */
+        .log-entry {
+            padding: 12px;
+            border-left: 3px solid transparent;
+            margin-bottom: 8px;
+            background: rgba(255, 255, 255, 0.02);
+            border-radius: 0 6px 6px 0;
+            animation: slideInLog 0.4s forwards;
+            opacity: 0;
+            font-size: 0.85rem;
+        }
+
+        @keyframes slideInLog {
+            to { opacity: 1; transform: translateX(0); }
+            from { opacity: 0; transform: translateX(-20px); }
+        }
+
+        .log-entry.info { border-color: var(--accent-info); }
+        .log-entry.warning { border-color: var(--accent-warning); background: rgba(249, 115, 22, 0.05); }
+        .log-entry.danger { border-color: var(--accent-danger); background: rgba(239, 68, 68, 0.05); }
+
+        /* AI Insights */
+        .typing-effect {
+            border-right: 2px solid var(--accent-primary);
+            animation: blink-caret 0.75s step-end infinite;
+        }
+        @keyframes blink-caret { from, to { border-color: transparent; } 50% { border-color: var(--accent-primary); } }
+
+        /* Status Indicators */
+        .pulse-dot {
+            width: 8px; height: 8px; border-radius: 50%;
+            position: relative;
+        }
+        .pulse-dot::after {
+            content: '';
+            position: absolute; inset: -4px;
+            border-radius: 50%; border: 1px solid currentColor;
+            animation: ripple 1.5s infinite;
+        }
+        @keyframes ripple {
+            0% { transform: scale(0.8); opacity: 1; }
+            100% { transform: scale(2); opacity: 0; }
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: rgba(255,255,255,0.02); }
+        ::-webkit-scrollbar-thumb { background: rgba(245, 158, 11, 0.3); border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(245, 158, 11, 0.5); }
+
+        /* Buttons */
+        .btn-control {
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 13px;
+            border: 1px solid transparent;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent-primary), #d97706);
+            color: #000;
+            box-shadow: 0 4px 15px rgba(245, 158, 11, 0.3);
+        }
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(245, 158, 11, 0.4);
+        }
+
+        .btn-danger-outline {
+            background: transparent;
+            color: var(--accent-danger);
+            border-color: rgba(239, 68, 68, 0.3);
+        }
+        .btn-danger-outline:hover {
+            background: rgba(239, 68, 68, 0.1);
+            border-color: var(--accent-danger);
+        }
+
+        /* Entrance animations */
+        .fade-in { opacity: 0; transform: translateY(20px); animation: fadeInUp 0.6s forwards; }
+        @keyframes fadeInUp { to { opacity: 1; transform: translateY(0); } }
+        .stagger-1 { animation-delay: 0.1s; } .stagger-2 { animation-delay: 0.2s; } .stagger-3 { animation-delay: 0.3s; }
+        .stagger-4 { animation-delay: 0.4s; } .stagger-5 { animation-delay: 0.5s; } .stagger-6 { animation-delay: 0.6s; }
+
+    </style>
+</head>
+<body>
+    <!-- Visual Overlays -->
+    <div class="noise-overlay"></div>
+    <div class="bg-grid"></div>
+    <div class="glow-orb orb-1"></div>
+    <div class="glow-orb orb-2"></div>
+    <div class="glow-orb orb-3"></div>
+
+    <!-- Main Container -->
+    <div class="relative z-10 min-h-screen flex flex-col">
+        
+        <!-- Header -->
+        <header class="border-b border-[rgba(255,255,255,0.05)] backdrop-blur-xl bg-[rgba(2,4,10,0.8)] sticky top-0 z-50">
+            <div class="max-w-[1800px] mx-auto px-6 py-3 flex items-center justify-between">
+                <div class="flex items-center gap-4 fade-in">
+                    <div class="w-10 h-10 rounded-lg bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center shadow-lg shadow-amber-500/20">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2.5"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+                    </div>
+                    <div>
+                        <h1 class="font-display text-lg font-bold tracking-wider text-amber-400" data-lang="title">PANIC ESCALATION SYSTEM</h1>
+                        <p class="text-[10px] text-[var(--fg-muted)] tracking-widest uppercase" data-lang="subtitle">Telangana State Command Center</p>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-8">
+                    <!-- Language Switcher -->
+                    <div class="flex items-center gap-1 bg-black/30 rounded-lg p-1 border border-white/5 fade-in stagger-1">
+                        <button class="lang-btn active" data-lang-btn="en">EN</button>
+                        <button class="lang-btn" data-lang-btn="te">తె</button>
+                        <button class="lang-btn" data-lang-btn="hi">हि</button>
+                    </div>
+                    
+                    <!-- System Status -->
+                    <div class="hidden md:flex items-center gap-6 text-xs fade-in stagger-2">
+                        <div class="flex items-center gap-2">
+                            <div class="pulse-dot bg-green-500 text-green-500"></div>
+                            <span class="text-green-400 font-semibold tracking-wide">SYSTEM ONLINE</span>
+                        </div>
+                        <div class="text-right">
+                            <p class="text-[var(--fg-muted)]">UTC +05:30</p>
+                            <p class="font-mono font-bold text-white" id="currentTime">--:--:--</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Grid -->
+        <main class="flex-1 max-w-[1800px] mx-auto w-full p-6 grid grid-cols-12 gap-6">
+            
+            <!-- Left Column -->
+            <div class="col-span-12 lg:col-span-4 flex flex-col gap-6">
+                
+                <!-- Panic Meter Card -->
+                <div class="glass-card p-8 flex flex-col items-center fade-in stagger-1">
+                    <div class="flex items-center justify-between w-full mb-4">
+                        <h2 class="font-display text-xl font-bold tracking-wide" data-lang="panicMeter">THREAT LEVEL</h2>
+                        <span class="px-3 py-1 rounded-full text-[10px] font-bold tracking-widest bg-red-500/20 text-red-400 border border-red-500/30" id="meterStatus">CRITICAL</span>
+                    </div>
+                    
+                    <div class="meter-container my-4">
+                        <svg class="meter-svg w-full h-full" viewBox="0 0 200 200">
+                            <defs>
+                                <linearGradient id="premiumGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                                    <stop offset="0%" stop-color="#10b981" /> <!-- Green -->
+                                    <stop offset="40%" stop-color="#f59e0b" /> <!-- Amber -->
+                                    <stop offset="80%" stop-color="#ef4444" /> <!-- Red -->
+                                    <stop offset="100%" stop-color="#dc2626" /> <!-- Dark Red -->
+                                </linearGradient>
+                            </defs>
+                            <circle class="meter-track" cx="100" cy="100" r="85" />
+                            <circle class="meter-fill" id="meterFill" cx="100" cy="100" r="85" />
+                        </svg>
+                        <div class="absolute inset-0 flex flex-col items-center justify-center">
+                            <span class="font-display text-7xl font-bold text-white" id="meterScore">0</span>
+                            <span class="text-xs text-[var(--fg-muted)] tracking-widest uppercase" data-lang="panicIndex">Panic Index</span>
+                        </div>
+                    </div>
+
+                    <!-- Prediction -->
+                    <div class="w-full mt-4 p-4 rounded-xl bg-black/30 border border-white/5">
+                        <div class="flex justify-between items-center mb-2">
+                            <span class="text-xs text-[var(--fg-muted)] uppercase tracking-wider">Predicted in 30 min</span>
+                            <span class="font-mono text-amber-400 font-bold text-lg" id="predictionValue">--</span>
+                        </div>
+                        <div class="w-full bg-white/5 rounded-full h-1.5">
+                            <div class="bg-amber-400 h-1.5 rounded-full transition-all duration-1000" id="predictionBar" style="width: 0%"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- AI Strategy Engine -->
+                <div class="glass-card p-6 fade-in stagger-2">
+                    <div class="flex items-center gap-3 mb-4">
+                        <div class="w-8 h-8 rounded-lg bg-amber-500/20 flex items-center justify-center text-amber-400">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                        </div>
+                        <h3 class="font-display text-lg font-bold" data-lang="aiStrategy">AI STRATEGY ENGINE</h3>
+                    </div>
+                    <div class="text-sm text-[var(--fg-secondary)] leading-relaxed min-h-[80px]" id="aiInsight">
+                        <span class="typing-effect">Analyzing crowd flow patterns...</span>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Center Column - Map & Visualization -->
+            <div class="col-span-12 lg:col-span-5 flex flex-col gap-6">
+                
+                <!-- Map Card -->
+                <div class="glass-card p-4 flex-1 fade-in stagger-3">
+                    <div class="flex items-center justify-between mb-2 px-2">
+                        <h2 class="font-display text-lg font-bold tracking-wide">TELANGANA ZONE MAP</h2>
+                        <div class="flex gap-2">
+                            <button class="px-3 py-1 text-xs rounded bg-amber-500/20 text-amber-400 border border-amber-500/30 hover:bg-amber-500/30 transition">Live</button>
+                            <button class="px-3 py-1 text-xs rounded bg-white/5 text-[var(--fg-muted)] border border-white/10 hover:bg-white/10 transition">Heatmap</button>
+                        </div>
+                    </div>
+                    
+                    <div class="map-wrapper h-[400px] relative" id="mapContainer">
+                        <!-- Tooltip -->
+                        <div class="map-tooltip" id="mapTooltip">
+                            <h4 class="font-bold text-amber-400 text-sm" id="ttTitle">District</h4>
+                            <div class="grid grid-cols-2 gap-2 mt-2 text-xs">
+                                <div><span class="text-[var(--fg-muted)]">Risk:</span> <span id="ttRisk" class="text-white">Low</span></div>
+                                <div><span class="text-[var(--fg-muted)]">Crowd:</span> <span id="ttCrowd" class="text-white">Normal</span></div>
+                            </div>
+                        </div>
+
+                        <svg viewBox="0 0 500 550" class="w-full h-full" id="telanganaMap">
+                            <defs>
+                                <filter id="glow"><feGaussianBlur stdDeviation="2.5" result="coloredBlur"/><feMerge><feMergeNode in="coloredBlur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+                            </defs>
+                            <!-- Districts -->
+                            <g id="districtsGroup">
+                                <path class="district" data-district="Adilabad" d="M165,40 L290,25 L340,100 L280,140 L180,130 Z" />
+                                <path class="district" data-district="Karimnagar" d="M280,140 L380,120 L410,200 L350,240 L280,220 Z" />
+                                <path class="district" data-district="Medak" d="M100,140 L180,130 L200,200 L150,240 L80,200 Z" />
+                                <path class="district danger" data-district="Hyderabad" d="M200,200 L280,220 L280,280 L220,300 L180,280 Z" filter="url(#glow)"/>
+                                <path class="district" data-district="Nalgonda" d="M220,300 L320,280 L380,360 L300,400 L220,380 Z" />
+                                <path class="district" data-district="Khammam" d="M320,280 L420,250 L480,350 L420,420 L340,400 Z" />
+                                <path class="district" data-district="Mahabubnagar" d="M100,260 L200,200 L180,280 L220,380 L160,420 L60,360 Z" />
+                            </g>
+                            <!-- Incident Markers -->
+                            <g id="incidentMarkers">
+                                <circle cx="240" cy="250" r="6" fill="#ef4444" class="animate-ping" />
+                                <circle cx="240" cy="250" r="4" fill="#ef4444" />
+                            </g>
+                        </svg>
+                    </div>
+                </div>
+
+                <!-- Timeline Chart -->
+                <div class="glass-card p-6 fade-in stagger-4">
+                    <h3 class="font-display text-md font-bold mb-4 tracking-wider uppercase text-[var(--fg-muted)]">Trend Analysis (24h)</h3>
+                    <div class="h-32 relative">
+                        <canvas id="timelineCanvas"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column - Data & Logs -->
+            <div class="col-span-12 lg:col-span-3 flex flex-col gap-6">
+                
+                <!-- Control Panel -->
+                <div class="glass-card p-6 border-l-4 border-l-amber-500 fade-in stagger-3">
+                    <h3 class="font-display text-lg font-bold mb-4">COMMAND CENTER</h3>
+                    <div class="space-y-3">
+                        <button class="btn-control btn-primary w-full justify-center" id="broadcastBtn">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                            Broadcast Alert
+                        </button>
+                        <button class="btn-control btn-danger-outline w-full justify-center" id="sirenBtn">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                            Trigger Local Siren
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Real-time Event Log -->
+                <div class="glass-card p-6 flex-1 flex flex-col fade-in stagger-4">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="font-display text-md font-bold uppercase tracking-wider text-[var(--fg-muted)]">Event Log</h3>
+                        <span class="flex items-center gap-1 text-xs text-green-400"><span class="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse"></span> Live Feed</span>
+                    </div>
+                    <div class="flex-1 overflow-y-auto pr-2 space-y-2" id="eventLog" style="max-height: 400px;">
+                        <!-- Logs injected via JS -->
+                    </div>
+                </div>
+
+                <!-- Resource Status -->
+                <div class="glass-card p-6 fade-in stagger-5">
+                     <h3 class="font-display text-md font-bold mb-4 tracking-wider uppercase text-[var(--fg-muted)]">Active Resources</h3>
+                     <div class="space-y-3">
+                         <div class="flex items-center justify-between">
+                             <div class="flex items-center gap-2">
+                                 <div class="w-8 h-8 rounded bg-blue-500/20 flex items-center justify-center text-blue-400 text-xs">P</div>
+                                 <span class="text-sm">Police Units</span>
+                             </div>
+                             <span class="font-mono text-sm text-white">142</span>
+                         </div>
+                         <div class="flex items-center justify-between">
+                             <div class="flex items-center gap-2">
+                                 <div class="w-8 h-8 rounded bg-red-500/20 flex items-center justify-center text-red-400 text-xs">M</div>
+                                 <span class="text-sm">Medical</span>
+                             </div>
+                             <span class="font-mono text-sm text-white">58</span>
+                         </div>
+                         <div class="flex items-center justify-between">
+                             <div class="flex items-center gap-2">
+                                 <div class="w-8 h-8 rounded bg-orange-500/20 flex items-center justify-center text-orange-400 text-xs">F</div>
+                                 <span class="text-sm">Fire Dept</span>
+                             </div>
+                             <span class="font-mono text-sm text-white">24</span>
+                         </div>
+                     </div>
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // Translations
+        const translations = {
+            en: { title: "PANIC ESCALATION SYSTEM", subtitle: "Telangana State Command Center", panicMeter: "THREAT LEVEL", panicIndex: "Panic Index", aiStrategy: "AI STRATEGY ENGINE" },
+            te: { title: "పానిక్ ఎస్కలేషన్ వ్యవస్థ", subtitle: "తెలంగాణ రాష్ట్ర కమాండ్ సెంటర్", panicMeter: "ముప్పు స్థాయి", panicIndex: "పానిక్ సూచిక", aiStrategy: "AI వ్యూహం ఇంజిన్" },
+            hi: { title: "पैनिक एस्कलेशन सिस्टम", subtitle: "तेलंगाना राज्य कमांड सेंटर", panicMeter: "खतरे का स्तर", panicIndex: "पैनिक सूचकांक", aiStrategy: "AI रणनीति इंजन" }
+        };
+
+        // State
+        let currentLang = 'en';
+        let panicScore = 0;
+        let events = [];
+        let timerInterval = null;
+        let dataInterval = null;
+
+        // DOM Elements
+        const elMeterFill = document.getElementById('meterFill');
+        const elMeterScore = document.getElementById('meterScore');
+        const elMeterStatus = document.getElementById('meterStatus');
+        const elPredictionValue = document.getElementById('predictionValue');
+        const elPredictionBar = document.getElementById('predictionBar');
+        const elEventLog = document.getElementById('eventLog');
+        const elAiInsight = document.getElementById('aiInsight');
+        const elMapTooltip = document.getElementById('mapTooltip');
+        const elTime = document.getElementById('currentTime');
+
+        // Initialization
+        function init() {
+            updateTime();
+            setInterval(updateTime, 1000);
+            
+            initMap();
+            initChart();
+            
+            // Initial Animations
+            setTimeout(() => updatePanicScore(76), 800);
+            
+            // Start Loops
+            startDataSimulation();
+            
+            // Initial Events
+            addLog("System Initialized", "info");
+            addLog("Connected to 142 Police Units", "info");
+            setTimeout(() => addLog("Crowd density spike: Hyderabad Central", "warning"), 2000);
+            setTimeout(() => updateAIInsight("High congestion detected at Hussain Sagar. Recommend diverting traffic flow from Route 3."), 3000);
+        }
+
+        // --- Core Functions ---
+
+        function updatePanicScore(score) {
+            panicScore = score;
+            const radius = 85;
+            const circumference = 2 * Math.PI * radius;
+            const offset = circumference - (score / 100) * circumference;
+            
+            if (elMeterFill) {
+                elMeterFill.style.strokeDasharray = `${circumference} ${circumference}`;
+                elMeterFill.style.strokeDashoffset = offset;
+            }
+            
+            animateNumber(elMeterScore, score);
+            updateStatus(score);
+            
+            // Update Prediction
+            const prediction = Math.min(100, score + Math.floor(Math.random() * 10) - 3);
+            if (elPredictionValue) elPredictionValue.textContent = prediction;
+            if (elPredictionBar) elPredictionBar.style.width = prediction + '%';
+        }
+
+        function updateStatus(score) {
+            if (!elMeterStatus) return;
+            if (score > 80) {
+                elMeterStatus.textContent = "CRITICAL";
+                elMeterStatus.className = "px-3 py-1 rounded-full text-[10px] font-bold tracking-widest bg-red-500/20 text-red-400 border border-red-500/30";
+            } else if (score > 50) {
+                elMeterStatus.textContent = "HIGH";
+                elMeterStatus.className = "px-3 py-1 rounded-full text-[10px] font-bold tracking-widest bg-orange-500/20 text-orange-400 border border-orange-500/30";
+            } else {
+                elMeterStatus.textContent = "MODERATE";
+                elMeterStatus.className = "px-3 py-1 rounded-full text-[10px] font-bold tracking-widest bg-amber-500/20 text-amber-400 border border-amber-500/30";
+            }
+        }
+
+        function updateAIInsight(text) {
+            if (!elAiInsight) return;
+            elAiInsight.innerHTML = `<span class="text-amber-400 font-semibold">Recommendation: </span>${text}`;
+        }
+
+        function addLog(message, type = 'info') {
+            if (!elEventLog) return;
+            const time = new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
+            const entry = document.createElement('div');
+            entry.className = `log-entry ${type}`;
+            entry.innerHTML = `<div class="flex justify-between text-[10px] mb-1 text-[var(--fg-muted)]"><span>${time}</span><span class="uppercase">${type}</span></div>${message}`;
+            
+            elEventLog.insertBefore(entry, elEventLog.firstChild);
+            
+            // Keep log clean
+            if (elEventLog.children.length > 20) {
+                elEventLog.removeChild(elEventLog.lastChild);
+            }
+        }
+
+        // --- Simulation ---
+        function startDataSimulation() {
+            setInterval(() => {
+                const fluctuation = Math.floor(Math.random() * 5) - 2; // -2 to +2
+                const newScore = Math.max(0, Math.min(100, panicScore + fluctuation));
+                updatePanicScore(newScore);
+
+                // Random events
+                if (Math.random() > 0.8) {
+                    const rand = Math.random();
+                    if (rand > 0.7) addLog(`Movement anomaly detected in District ${Math.floor(Math.random() * 10) + 1}`, "warning");
+                    else if (rand > 0.4) addLog(`Data packet received from sensor ${Math.floor(Math.random() * 20)}`, "info");
+                    else addLog(`Communication spike: +${Math.floor(Math.random() * 50)} calls`, "warning");
+                }
+            }, 3000);
+        }
+
+        // --- Map Interactivity ---
+        function initMap() {
+            const districts = document.querySelectorAll('.district');
+            const mapContainer = document.getElementById('mapContainer');
+
+            districts.forEach(d => {
+                d.addEventListener('mouseenter', (e) => {
+                    const districtName = d.dataset.district;
+                    const isDanger = d.classList.contains('danger');
+                    
+                    document.getElementById('ttTitle').textContent = districtName;
+                    document.getElementById('ttRisk').textContent = isDanger ? "High" : "Low";
+                    document.getElementById('ttCrowd').textContent = isDanger ? "85%" : "42%";
+                    
+                    elMapTooltip.classList.add('visible');
+                });
+
+                d.addEventListener('mousemove', (e) => {
+                    const rect = mapContainer.getBoundingClientRect();
+                    const x = e.clientX - rect.left;
+                    const y = e.clientY - rect.top;
+                    
+                    elMapTooltip.style.left = `${x + 15}px`;
+                    elMapTooltip.style.top = `${y + 15}px`;
+                });
+
+                d.addEventListener('mouseleave', () => {
+                    elMapTooltip.classList.remove('visible');
+                });
+            });
+        }
+
+        // --- Chart ---
+        let chartData = Array(24).fill(0).map(() => Math.floor(Math.random() * 40) + 30);
+        function initChart() {
+            drawChart();
+            setInterval(() => {
+                chartData.shift();
+                chartData.push(panicScore);
+                drawChart();
+            }, 2000);
+        }
+
+        function drawChart() {
+            const canvas = document.getElementById('timelineCanvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            
+            // Set canvas size
+            const rect = canvas.parentElement.getBoundingClientRect();
+            canvas.width = rect.width;
+            canvas.height = rect.height;
+            
+            const width = canvas.width;
+            const height = canvas.height;
+            const stepX = width / (chartData.length - 1);
+            
+            ctx.clearRect(0, 0, width, height);
+            
+            // Draw Gradient Fill
+            const gradient = ctx.createLinearGradient(0, 0, 0, height);
+            gradient.addColorStop(0, 'rgba(245, 158, 11, 0.3)');
+            gradient.addColorStop(1, 'rgba(245, 158, 11, 0.0)');
+            
+            ctx.beginPath();
+            ctx.moveTo(0, height);
+            chartData.forEach((val, i) => {
+                const x = i * stepX;
+                const y = height - (val / 100) * height;
+                if (i === 0) ctx.lineTo(x, y);
+                else {
+                    const prevX = (i - 1) * stepX;
+                    const prevY = height - (chartData[i-1] / 100) * height;
+                    const cpX = (prevX + x) / 2;
+                    ctx.quadraticCurveTo(prevX, prevY, cpX, (prevY + y) / 2);
+                    if (i === chartData.length - 1) ctx.quadraticCurveTo(cpX, (prevY + y) / 2, x, y);
+                }
+            });
+            ctx.lineTo(width, height);
+            ctx.fillStyle = gradient;
+            ctx.fill();
+
+            // Draw Line
+            ctx.beginPath();
+            chartData.forEach((val, i) => {
+                const x = i * stepX;
+                const y = height - (val / 100) * height;
+                if (i === 0) ctx.moveTo(x, y);
+                else {
+                     const prevX = (i - 1) * stepX;
+                    const prevY = height - (chartData[i-1] / 100) * height;
+                    const cpX = (prevX + x) / 2;
+                    ctx.quadraticCurveTo(prevX, prevY, cpX, (prevY + y) / 2);
+                    if (i === chartData.length - 1) ctx.quadraticCurveTo(cpX, (prevY + y) / 2, x, y);
+                }
+            });
+            ctx.strokeStyle = '#f59e0b';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+        }
+
+        // --- Utils ---
+        function updateTime() {
+            if (elTime) elTime.textContent = new Date().toLocaleTimeString('en-US', { hour12: false });
+        }
+
+        function animateNumber(element, target) {
+            if (!element) return;
+            const current = parseInt(element.textContent) || 0;
+            const increment = (target - current) / 20;
+            let count = current;
+            
+            const timer = setInterval(() => {
+                count += increment;
+                if ((increment > 0 && count >= target) || (increment < 0 && count <= target)) {
+                    element.textContent = Math.round(target);
+                    clearInterval(timer);
+                } else {
+                    element.textContent = Math.round(count);
+                }
+            }, 30);
+        }
+
+        // Language Switcher
+        document.querySelectorAll('[data-lang-btn]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('[data-lang-btn]').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                const lang = btn.dataset.langBtn;
+                document.querySelectorAll('[data-lang]').forEach(el => {
+                    if (translations[lang] && translations[lang][el.dataset.lang]) {
+                        el.textContent = translations[lang][el.dataset.lang];
+                    }
+                });
+            });
+        });
+
+        // Start App
+        window.addEventListener('DOMContentLoaded', init);
+        
+        // Resize handler
+        window.addEventListener('resize', drawChart);
+
+        // Button Interactions
+        document.getElementById('broadcastBtn')?.addEventListener('click', () => {
+            addLog("ALERT BROADCAST INITIATED to all districts", "danger");
+            updateAIInsight("Alert broadcast successful. Public advisories sent to mobile devices in affected zones.");
+        });
+
+        document.getElementById('sirenBtn')?.addEventListener('click', () => {
+            addLog("Remote siren activated in Zone 4", "warning");
+        });
+
+    </script>
+</body>
+</html>
